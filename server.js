@@ -77,7 +77,12 @@ async function cloudflareIceServers() {
       body: JSON.stringify({ ttl: CF_CREDENTIAL_TTL }),
       signal: AbortSignal.timeout(5000)
     });
-    if (!r.ok) throw new Error(`a Cloudflare respondeu HTTP ${r.status}`);
+    if (!r.ok) {
+      // A mensagem de erro da Cloudflare (ex: "invalid bearer token") ajuda a
+      // saber qual dos dois valores está errado; ela não contém segredos.
+      const body = (await r.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200);
+      throw new Error(`a Cloudflare respondeu HTTP ${r.status} ${body}`.trim());
+    }
     const data = await r.json();
     const list = Array.isArray(data.iceServers) ? data.iceServers : (data.iceServers ? [data.iceServers] : []);
     if (list.length === 0) throw new Error('resposta sem iceServers');
@@ -106,6 +111,8 @@ app.get('/status', async (req, res) => {
     ok: true,
     avisoAtualizacao: MOSTRAR_AVISO_ATUALIZACAO,
     turnCloudflare: cfStatus,
+    // tamanho dos valores (não os valores): ajuda a ver se ficaram trocados
+    turnCloudflareTamanhos: CF_TURN_KEY_ID ? { keyId: CF_TURN_KEY_ID.length, apiToken: CF_TURN_API_TOKEN.length } : undefined,
     turnOutro: staticTurnServers().length > 0 ? 'configurado' : 'não configurado'
   });
 });
