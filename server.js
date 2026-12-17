@@ -22,9 +22,11 @@ const normKind = (kind) => (kind === 'camera' ? 'camera' : 'screen');
 // no código nem subir nada pro GitHub).
 // (aceita espaços/quebra de linha e maiúsculas no valor, ex: "Sim\n")
 const MOSTRAR_AVISO_ATUALIZACAO = (process.env.AVISO_ATUALIZACAO || '').trim().toLowerCase() === 'sim';
+// tinyurl.com/baixar-tela leva direto ao instalador da versão mais recente
+// (github.com/.../releases/latest/download/Tela-Compartilhada-Setup.exe)
 const TEXTO_AVISO_ATUALIZACAO =
-  '⚠️ Saiu uma versão nova do app! Entre no site tela-compartilhada-qyg2.onrender.com ' +
-  'e clique em "Baixar o app". Para entrar mesmo assim, clique em Entrar de novo.';
+  '⚠️ Saiu uma versão nova do app! Digite no navegador: tinyurl.com/baixar-tela ' +
+  '(o download começa sozinho). Para entrar mesmo assim, clique em Entrar de novo.';
 
 // O app 1.0.0 conecta pelo Node (não por um navegador) e não informa versão.
 // Todo navegador manda um User-Agent com "Mozilla"; o app antigo não (no
