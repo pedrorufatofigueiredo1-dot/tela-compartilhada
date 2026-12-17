@@ -20,21 +20,29 @@ const normKind = (kind) => (kind === 'camera' ? 'camera' : 'screen');
 // até existir uma versão nova pra baixar. Pra ligar, no Render: Environment →
 // adicionar a variável AVISO_ATUALIZACAO com o valor "sim" (não precisa mexer
 // no código nem subir nada pro GitHub).
-const MOSTRAR_AVISO_ATUALIZACAO = process.env.AVISO_ATUALIZACAO === 'sim';
+// (aceita espaços/quebra de linha e maiúsculas no valor, ex: "Sim\n")
+const MOSTRAR_AVISO_ATUALIZACAO = (process.env.AVISO_ATUALIZACAO || '').trim().toLowerCase() === 'sim';
 const TEXTO_AVISO_ATUALIZACAO =
   '⚠️ Saiu uma versão nova do app! Entre no site tela-compartilhada-qyg2.onrender.com ' +
   'e clique em "Baixar o app". Para entrar mesmo assim, clique em Entrar de novo.';
 
-// O app 1.0.0 conecta sem User-Agent (o socket roda no Node, não num
-// navegador) e não informa versão. Todo navegador manda User-Agent, então
-// quem usa o site nunca vê o aviso. O app 1.1.0+ manda `auth: { appVersion }`.
+// O app 1.0.0 conecta pelo Node (não por um navegador) e não informa versão.
+// Todo navegador manda um User-Agent com "Mozilla"; o app antigo não (no
+// máximo algum proxy no caminho coloca outro). O app 1.1.0+ manda
+// `auth: { appVersion }`.
 function isAppDeMesaAntigo(socket) {
-  const ua = socket.handshake.headers['user-agent'];
+  const ua = socket.handshake.headers['user-agent'] || '';
   const appVersion = socket.handshake.auth?.appVersion || socket.handshake.query?.appVersion;
-  return !ua && !appVersion;
+  return !appVersion && !/mozilla/i.test(ua);
 }
 
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Pra conferir rapidamente se o aviso de atualização está ligado
+app.get('/status', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, avisoAtualizacao: MOSTRAR_AVISO_ATUALIZACAO });
+});
 
 // Lista de servidores ICE (STUN/TURN) usada pelo site e pelo app. Sem TURN,
 // quem está atrás de CGNAT (comum em operadoras e no 4G), rede de empresa ou
