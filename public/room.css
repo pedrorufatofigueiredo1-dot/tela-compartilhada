@@ -1,0 +1,246 @@
+/* =============================================================================
+   room.css: visual da sala (cards, controles, volume, quem está assistindo).
+   ESTE ARQUIVO É IGUAL NO SITE E NO APP. Se mudar um, copie pro outro.
+   ============================================================================= */
+
+#camera-btn {
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 16px;
+  cursor: pointer;
+}
+#camera-btn:hover { border-color: var(--accent); }
+#camera-btn.on { background: var(--danger); border-color: var(--danger); color: white; }
+#share-btn:disabled, #camera-btn:disabled { opacity: .6; cursor: wait; }
+.header-actions { flex-wrap: wrap; justify-content: flex-end; }
+
+#grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 480px));
+  justify-content: center;
+  gap: 16px;
+  padding: 20px;
+  align-content: start;
+  overflow-y: auto;
+}
+#empty-state { grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 14px; }
+
+/* ---------- Card ---------- */
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.tile:hover { border-color: #3a3f4c; box-shadow: 0 4px 18px rgba(0,0,0,.35); }
+.tile:fullscreen { aspect-ratio: unset; border-radius: 0; border: none; background: #000; }
+.tile video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+.tile.self.kind-camera video { transform: scaleX(-1); } /* prévia da própria câmera espelhada */
+.tile.state-idle video, .tile.state-connecting video, .tile.state-failed video { visibility: hidden; }
+
+/* "Clique para assistir" / conectando */
+.tile-placeholder {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, #232733 0%, var(--panel) 70%);
+}
+.tile.state-idle .tile-placeholder,
+.tile.state-connecting .tile-placeholder,
+.tile.state-reconnecting .tile-placeholder,
+.tile.state-failed .tile-placeholder { display: flex; }
+.tile.state-reconnecting .tile-placeholder { background: rgba(10,11,15,.72); }
+.tile.state-idle .tile-placeholder, .tile.state-failed .tile-placeholder { cursor: pointer; }
+.ph-avatar {
+  width: 54px; height: 54px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(91,140,255,.14); color: var(--accent);
+  margin-bottom: 4px;
+}
+.ph-avatar svg { width: 24px; height: 24px; }
+.ph-name { font-size: 16px; font-weight: 600; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-sub { font-size: 12px; color: var(--text-muted); }
+.ph-action {
+  margin-top: 10px;
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 13px; font-weight: 600; color: var(--text-muted);
+  max-width: 320px;
+}
+.ph-action svg { width: 13px; height: 13px; }
+.tile.state-idle .ph-action {
+  background: var(--accent); color: white;
+  padding: 8px 16px; border-radius: 999px;
+  transition: background .15s ease, transform .15s ease;
+}
+.tile.state-idle .tile-placeholder:hover .ph-action { background: var(--accent-hover); transform: translateY(-1px); }
+.tile.state-connecting .ph-action::before,
+.tile.state-reconnecting .ph-action::before {
+  content: ''; width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.2); border-top-color: var(--accent);
+  animation: tile-spin .8s linear infinite;
+}
+.tile.state-failed .ph-action { color: var(--danger); font-weight: 500; }
+@keyframes tile-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Overlay: nome, quem está assistindo, controles ---------- */
+.tile-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; }
+.tile-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px; transition: opacity .25s ease; }
+.tile .name-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 500;
+  max-width: 70%;
+}
+.tile .name-tag svg { width: 13px; height: 13px; flex-shrink: 0; opacity: .8; }
+.tile .name-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile.state-idle .name-tag, .tile.state-connecting .name-tag, .tile.state-failed .name-tag { visibility: hidden; }
+
+.viewers-badge {
+  pointer-events: auto;
+  position: relative;
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(4px);
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+}
+.viewers-badge > svg { width: 14px; height: 14px; }
+.tile:not(.self) .viewers-badge.empty { display: none; }
+.viewers-pop {
+  position: absolute; top: calc(100% + 6px); right: 0;
+  min-width: 170px; max-width: 240px;
+  background: #12141a; border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.45);
+  opacity: 0; transform: translateY(-4px); pointer-events: none;
+  transition: opacity .12s ease, transform .12s ease;
+  z-index: 5;
+}
+.viewers-badge:hover .viewers-pop { opacity: 1; transform: translateY(0); pointer-events: auto; }
+.vp-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-bottom: 6px; }
+.viewers-pop ul { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; }
+.viewers-pop li { font-size: 13px; font-weight: 500; padding: 3px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewers-pop li::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #3fbf60; margin-right: 8px; vertical-align: middle; }
+
+.controls-bar {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 10px 10px;
+  padding: 6px 8px;
+  background: rgba(15,17,21,0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 12px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.tile.state-live.controls-visible .controls-bar,
+.tile.state-reconnecting.controls-visible .controls-bar { pointer-events: auto; opacity: 1; transform: translateY(0); }
+.controls-bar .spacer { flex: 1; }
+.tile.self .controls-bar { align-self: flex-end; } /* só tela cheia e mini janela: barra compacta à direita */
+
+/* Em tela cheia, tudo some quando o mouse fica parado (inclusive o cursor) */
+.tile:fullscreen .tile-top { opacity: 0; }
+.tile:fullscreen.controls-visible .tile-top { opacity: 1; }
+.tile:fullscreen:not(.controls-visible) { cursor: none; }
+.tile:fullscreen .controls-bar { margin: 0 24px 24px; padding: 8px 12px; }
+
+.ctrl-btn {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px;
+  background: transparent; border: none; color: var(--text); padding: 0; flex-shrink: 0; cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.ctrl-btn:hover { background: rgba(255,255,255,0.1); }
+.ctrl-btn.active { color: var(--accent); }
+.ctrl-btn:disabled { opacity: .35; cursor: not-allowed; }
+.ctrl-btn svg { width: 17px; height: 17px; }
+.ctrl-btn.stop-watch:hover { background: rgba(229,72,77,.18); color: var(--danger); }
+
+/* ---------- Volume ---------- */
+.volume-group { display: flex; align-items: center; gap: 6px; padding-right: 4px; }
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 96px;
+  height: 4px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--vol, 100%), rgba(255,255,255,.22) var(--vol, 100%), rgba(255,255,255,.22) 100%);
+  transition: height .12s ease;
+}
+.volume-group:hover .volume-slider { height: 6px; }
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: none;
+  box-shadow: 0 1px 4px rgba(0,0,0,.5);
+  transform: scale(.8);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.volume-group:hover .volume-slider::-webkit-slider-thumb { transform: scale(1); box-shadow: 0 0 0 4px rgba(91,140,255,.3), 0 1px 4px rgba(0,0,0,.5); }
+.volume-slider::-moz-range-track { background: transparent; border: none; }
+.volume-slider::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; border: none; box-shadow: 0 1px 4px rgba(0,0,0,.5);
+}
+.volume-slider:focus-visible { box-shadow: 0 0 0 2px rgba(91,140,255,.5); }
+.volume-value {
+  width: 36px; flex-shrink: 0; text-align: right;
+  font-size: 11px; font-weight: 600; color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Avisos (toast) ---------- */
+.toast-box {
+  position: fixed; right: 18px; bottom: 18px;
+  display: flex; flex-direction: column; gap: 10px;
+  z-index: 100; max-width: min(440px, calc(100vw - 36px));
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  background: #1f232c; border: 1px solid var(--border); border-left: 3px solid #f5a524;
+  border-radius: 10px; padding: 12px 12px 12px 14px;
+  font-size: 13px; line-height: 1.4; color: var(--text);
+  box-shadow: 0 10px 30px rgba(0,0,0,.45);
+  animation: toast-in .2s ease;
+}
+.toast span { flex: 1; }
+.toast button {
+  background: var(--accent); color: white; border: none; border-radius: 8px;
+  font-size: 12px; font-weight: 600; padding: 7px 10px; cursor: pointer; white-space: nowrap;
+}
+.toast button.toast-close { background: transparent; color: var(--text-muted); padding: 4px 6px; }
+.toast button.toast-close:hover { color: var(--text); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }

@@ -151,3 +151,16 @@ npm start
 ```
 
 Depois abra `http://localhost:3000` no navegador.
+
+## Configurações opcionais no Render (Environment)
+
+| Variável | Pra quê |
+|---|---|
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Servidor TURN. Sem ele, quem está atrás de CGNAT (comum em operadoras/4G) ou rede de empresa/faculdade pode não conseguir conectar e ver a tela preta. Serviços como Metered ou um coturn próprio fornecem esses dados. `TURN_URLS` aceita vários endereços separados por vírgula. |
+| `AVISO_ATUALIZACAO` = `sim` | Mostra pra quem ainda usa o app 1.0.0 um aviso pra baixar a versão nova (aparece uma vez a cada abertura do app; na segunda tentativa a pessoa entra normalmente). |
+
+O site e o app buscam a lista de servidores em `/ice`, então trocar o TURN não
+exige atualizar o app.
+
+`public/room-core.js` e `public/room.css` são **iguais** aos do app de mesa
+(`tela-compartilhada-app/src/`). Se mudar um, copie pro outro.

@@ -149,124 +149,8 @@
     }
     #quality-select:disabled { opacity: .5; cursor: not-allowed; }
 
-    #grid {
-      flex: 1;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 480px));
-      justify-content: center;
-      gap: 16px;
-      padding: 20px;
-      align-content: start;
-    }
-    .tile {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      position: relative;
-      aspect-ratio: 16 / 9;
-      transition: border-color .15s ease, box-shadow .15s ease;
-    }
-    .tile:hover {
-      border-color: #3a3f4c;
-      box-shadow: 0 4px 18px rgba(0,0,0,.35);
-    }
-    .tile:fullscreen,
-    .tile:-webkit-full-screen {
-      aspect-ratio: unset;
-      border-radius: 0;
-      background: #000;
-    }
-    .tile video {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      background: #000;
-      display: block;
-    }
-
-    /* Overlay com nome + barra de controles */
-    .tile-overlay {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      pointer-events: none;
-    }
-    .tile .name-tag {
-      pointer-events: none;
-      align-self: flex-start;
-      margin: 10px;
-      background: rgba(0,0,0,0.55);
-      backdrop-filter: blur(4px);
-      padding: 5px 11px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .controls-bar {
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0 10px 10px;
-      padding: 6px 8px;
-      background: rgba(15,17,21,0.7);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255,255,255,0.06);
-      border-radius: 10px;
-      opacity: 0;
-      transform: translateY(6px);
-      transition: opacity .15s ease, transform .15s ease;
-    }
-    .tile:hover .controls-bar,
-    .tile.controls-pinned .controls-bar {
-      pointer-events: auto;
-      opacity: 1;
-      transform: translateY(0);
-    }
-    .ctrl-btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      background: transparent;
-      color: var(--text);
-      padding: 0;
-      flex-shrink: 0;
-    }
-    .ctrl-btn:hover { background: rgba(255,255,255,0.1); }
-    .ctrl-btn.active { color: var(--accent); }
-    .ctrl-btn svg { width: 17px; height: 17px; }
-    .volume-slider {
-      flex: 1;
-      min-width: 40px;
-      accent-color: var(--accent);
-      height: 16px;
-      padding: 0;
-      background: transparent;
-    }
-    .volume-value {
-      width: 34px;
-      flex-shrink: 0;
-      text-align: right;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    #empty-state {
-      grid-column: 1 / -1;
-      text-align: center;
-      color: var(--text-muted);
-      padding: 60px 20px;
-      font-size: 14px;
-    }
   </style>
+  <link rel="stylesheet" href="room.css" />
 </head>
 <body>
 
@@ -285,7 +169,7 @@
       <button class="btn-primary" id="join-btn">Entrar na sala</button>
       <div id="join-error"></div>
 
-      <a class="app-download-link" href="https://github.com/pedrorufatofigueiredo1-dot/tela-compartilhada/releases/download/app-v1.0.0/Tela.Compartilhada.Setup.1.0.0.exe">
+      <a class="app-download-link" href="https://github.com/pedrorufatofigueiredo1-dot/tela-compartilhada/releases/latest/download/Tela-Compartilhada-Setup.exe">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Baixar o app para Windows
       </a>
@@ -303,16 +187,18 @@
           <option value="medium">Qualidade: Média</option>
           <option value="high" selected>Qualidade: Alta</option>
         </select>
+        <button id="camera-btn">Ligar câmera</button>
         <button id="share-btn">Compartilhar minha tela</button>
         <button id="leave-btn" title="Sair da sala">Sair</button>
       </div>
     </header>
     <div id="grid">
-      <div id="empty-state">Ninguém está compartilhando a tela ainda.</div>
+      <div id="empty-state">Ninguém está transmitindo ainda. Quando alguém compartilhar a tela ou ligar a câmera, vai aparecer aqui pra você clicar e assistir.</div>
     </div>
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="client.js"></script>
+  <script src="room-core.js"></script>
 </body>
 </html>
