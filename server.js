@@ -38,31 +38,85 @@ function isAppDeMesaAntigo(socket) {
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Pra conferir rapidamente se o aviso de atualização está ligado
-app.get('/status', (req, res) => {
+// ---------- TURN (repassa o vídeo quando a conexão direta falha) ----------
+//
+// Sem TURN, quem está atrás de CGNAT (comum em operadoras e no 4G), rede de
+// empresa ou faculdade muitas vezes não consegue conectar ("tela preta").
+// Configure no Render (Environment) UMA das opções:
+//
+// 1) Cloudflare (recomendado, 1.000 GB/mês grátis):
+//      CLOUDFLARE_TURN_KEY_ID     "Turn Token ID" da chave criada no painel
+//      CLOUDFLARE_TURN_API_TOKEN  "API Token" da mesma chave
+//    O servidor gera usuário/senha temporários (24 h) e repassa pros clientes;
+//    a chave em si nunca sai daqui.
+//
+// 2) Qualquer outro serviço com usuário/senha fixos:
+//      TURN_URLS        ex: turn:exemplo.com:3478,turns:exemplo.com:5349?transport=tcp
+//      TURN_USERNAME
+//      TURN_CREDENTIAL
+
+const CF_TURN_KEY_ID = (process.env.CLOUDFLARE_TURN_KEY_ID || '').trim();
+const CF_TURN_API_TOKEN = (process.env.CLOUDFLARE_TURN_API_TOKEN || '').trim();
+const CF_CREDENTIAL_TTL = 24 * 60 * 60; // segundos
+const CF_CACHE_MS = 6 * 60 * 60 * 1000; // reaproveita as mesmas credenciais por 6 h
+let cfCache = null; // { iceServers, expiresAt }
+let cfRetryAfter = 0; // depois de um erro, espera 1 min antes de tentar de novo
+let cfStatus = CF_TURN_KEY_ID && CF_TURN_API_TOKEN ? 'ainda não testado' : 'não configurado';
+
+async function cloudflareIceServers() {
+  if (!CF_TURN_KEY_ID || !CF_TURN_API_TOKEN) return [];
+  if (cfCache && cfCache.expiresAt > Date.now()) return cfCache.iceServers;
+  if (Date.now() < cfRetryAfter) return [];
+  try {
+    const url = `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(CF_TURN_KEY_ID)}/credentials/generate-ice-servers`;
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${CF_TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttl: CF_CREDENTIAL_TTL }),
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!r.ok) throw new Error(`a Cloudflare respondeu HTTP ${r.status}`);
+    const data = await r.json();
+    const list = Array.isArray(data.iceServers) ? data.iceServers : (data.iceServers ? [data.iceServers] : []);
+    if (list.length === 0) throw new Error('resposta sem iceServers');
+    cfCache = { iceServers: list, expiresAt: Date.now() + CF_CACHE_MS };
+    cfStatus = 'funcionando';
+    return list;
+  } catch (err) {
+    cfStatus = 'erro: ' + err.message;
+    cfRetryAfter = Date.now() + 60 * 1000;
+    console.error('Erro ao gerar credenciais TURN da Cloudflare:', err.message);
+    return [];
+  }
+}
+
+function staticTurnServers() {
+  const urls = (process.env.TURN_URLS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  if (urls.length === 0) return [];
+  return [{ urls, username: (process.env.TURN_USERNAME || '').trim(), credential: (process.env.TURN_CREDENTIAL || '').trim() }];
+}
+
+// Pra conferir rapidamente se o aviso e o TURN estão funcionando
+app.get('/status', async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  res.json({ ok: true, avisoAtualizacao: MOSTRAR_AVISO_ATUALIZACAO });
+  if (CF_TURN_KEY_ID && CF_TURN_API_TOKEN) await cloudflareIceServers();
+  res.json({
+    ok: true,
+    avisoAtualizacao: MOSTRAR_AVISO_ATUALIZACAO,
+    turnCloudflare: cfStatus,
+    turnOutro: staticTurnServers().length > 0 ? 'configurado' : 'não configurado'
+  });
 });
 
-// Lista de servidores ICE (STUN/TURN) usada pelo site e pelo app. Sem TURN,
-// quem está atrás de CGNAT (comum em operadoras e no 4G), rede de empresa ou
-// faculdade muitas vezes não consegue conectar e vê a tela preta. Configure no
-// Render (Environment):
-//   TURN_URLS        ex: turn:global.relay.metered.ca:80,turns:global.relay.metered.ca:443?transport=tcp
-//   TURN_USERNAME    usuário do serviço de TURN
-//   TURN_CREDENTIAL  senha do serviço de TURN
-app.get('/ice', (req, res) => {
+// Lista de servidores ICE (STUN/TURN) usada pelo site e pelo app
+app.get('/ice', async (req, res) => {
   res.set('Access-Control-Allow-Origin', '*');
   res.set('Cache-Control', 'no-store');
-  const iceServers = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
-  const turnUrls = (process.env.TURN_URLS || '').split(',').map((s) => s.trim()).filter(Boolean);
-  if (turnUrls.length > 0) {
-    iceServers.push({
-      urls: turnUrls,
-      username: process.env.TURN_USERNAME || '',
-      credential: process.env.TURN_CREDENTIAL || ''
-    });
-  }
+  const iceServers = [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+    ...(await cloudflareIceServers()),
+    ...staticTurnServers()
+  ];
   res.json({ iceServers });
 });
 

@@ -23,12 +23,20 @@
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' }
   ];
-  fetch((P.serverUrl || '') + '/ice')
-    .then((r) => (r.ok ? r.json() : null))
-    .then((data) => {
-      if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) iceServers = data.iceServers;
-    })
-    .catch(() => {});
+  // As credenciais do TURN vencem: busca de novo ao entrar numa sala se a
+  // lista tiver mais de 1 hora (o app pode ficar aberto por dias).
+  let iceFetchedAt = 0;
+  function refreshIceServers() {
+    if (Date.now() - iceFetchedAt < 60 * 60 * 1000) return;
+    iceFetchedAt = Date.now();
+    fetch((P.serverUrl || '') + '/ice')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.iceServers) && data.iceServers.length > 0) iceServers = data.iceServers;
+      })
+      .catch(() => { iceFetchedAt = 0; });
+  }
+  refreshIceServers();
 
   const QUALITY_PRESETS = {
     low: { width: 1280, height: 720, frameRateIdeal: 15, frameRateMax: 24, bitrate: 1_200_000 },
@@ -156,6 +164,7 @@
     }
     joinBtn.disabled = true;
     joinError.textContent = '';
+    refreshIceServers();
     socket.emit('join-room', { roomId: room, name }, (res) => {
       joinBtn.disabled = false;
       if (!res || res.error) {

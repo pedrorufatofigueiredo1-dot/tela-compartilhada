@@ -156,11 +156,13 @@ Depois abra `http://localhost:3000` no navegador.
 
 | Variável | Pra quê |
 |---|---|
-| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Servidor TURN. Sem ele, quem está atrás de CGNAT (comum em operadoras/4G) ou rede de empresa/faculdade pode não conseguir conectar e ver a tela preta. Serviços como Metered ou um coturn próprio fornecem esses dados. `TURN_URLS` aceita vários endereços separados por vírgula. |
+| `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN` | TURN da Cloudflare (recomendado: 1.000 GB/mês grátis). Os dois valores vêm da chave criada em dash.cloudflare.com → Realtime → TURN Server. O servidor gera senhas temporárias e repassa; a chave nunca sai do servidor. |
+| `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Alternativa: outro servidor TURN com usuário/senha fixos. Sem ele, quem está atrás de CGNAT (comum em operadoras/4G) ou rede de empresa/faculdade pode não conseguir conectar e ver a tela preta. Serviços como Metered ou um coturn próprio fornecem esses dados. `TURN_URLS` aceita vários endereços separados por vírgula. |
 | `AVISO_ATUALIZACAO` = `sim` | Mostra pra quem ainda usa o app 1.0.0 um aviso pra baixar a versão nova (aparece uma vez a cada abertura do app; na segunda tentativa a pessoa entra normalmente). |
 
 O site e o app buscam a lista de servidores em `/ice`, então trocar o TURN não
-exige atualizar o app.
+exige atualizar o app. Para conferir se o TURN e o aviso estão funcionando,
+abra `/status`.
 
 `public/room-core.js` e `public/room.css` são **iguais** aos do app de mesa
 (`tela-compartilhada-app/src/`). Se mudar um, copie pro outro.
